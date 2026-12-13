@@ -220,6 +220,10 @@ class ClockFaceView(
 
     var onHostedViews: ((List<HostedFrame>) -> Unit)? = null
 
+    var onDrawCost: ((Long, Boolean) -> Unit)? = null
+
+    private var animationQueued = false
+
     var onLayoutRequest: (() -> Unit)? = null
 
     private val hostedFrames = ArrayList<HostedFrame>()
@@ -603,8 +607,16 @@ class ClockFaceView(
         invalidate()
     }
 
+    override fun draw(canvas: Canvas) {
+        val listener = onDrawCost ?: return super.draw(canvas)
+        val start = System.nanoTime()
+        super.draw(canvas)
+        listener(System.nanoTime() - start, animationQueued)
+    }
+
     @SuppressLint("UseKtx")
     override fun onDraw(canvas: Canvas) {
+        animationQueued = false
         val width = width.toFloat()
         if (width <= 0f) return
 
@@ -925,7 +937,8 @@ class ClockFaceView(
         drawingBorderInk = null
         if (!ordered && !widgetsAboveDepth) drawDepth(canvas)
         if (idleMoving) postOnAnimation { requestLayout() }
-        if (animating || idleMoving) postInvalidateOnAnimation()
+        animationQueued = animating || idleMoving
+        if (animationQueued) postInvalidateOnAnimation()
         onHostedViews?.let { listener ->
             if (hostedFrames.isNotEmpty() || hostedShown) listener(hostedFrames)
             hostedShown = hostedFrames.isNotEmpty()

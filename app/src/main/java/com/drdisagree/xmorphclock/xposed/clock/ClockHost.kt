@@ -18,6 +18,7 @@ import com.drdisagree.xmorphclock.xposed.home.HomeClockRenderer
 import com.drdisagree.xmorphclock.xposed.hook.HookEnv
 import com.drdisagree.xmorphclock.xposed.prefs.ModulePrefs
 import com.drdisagree.xmorphclock.xposed.systemui.RomClockGuard
+import com.drdisagree.xmorphclock.xposed.report.FrameStats
 import com.drdisagree.xmorphclock.xposed.report.HookReporter
 import com.drdisagree.xmorphclock.xposed.signal.ClockSignals
 import java.util.Collections
@@ -74,6 +75,7 @@ class ClockHost {
 
     init {
         HookReporter.state(::snapshot)
+        HookReporter.performance { FrameStats.snapshot(clockView?.face) }
         ModulePrefs.addListener { reloadFace() }
         if (BuildConfig.DEBUG) ClockFaces.addChangeListener { reloadFace() }
     }
@@ -156,6 +158,7 @@ class ClockHost {
             hostedViews = overlay
             view.liveHostedViews = true
             view.onHostedViews = overlay::update
+            view.onDrawCost = { cost, queued -> FrameStats.record(view, cost, queued) }
             HookReporter.clockFace(face.name)
             HomeClockRenderer.start(context, this)
         }

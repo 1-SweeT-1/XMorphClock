@@ -27,6 +27,7 @@ object HookReportJsonMapper {
         .put("probes", JSONArray(report.probes))
         .put("counters", JSONObject().apply { report.counters.forEach { (key, value) -> put(key, value) } })
         .put("state", JSONObject().apply { report.state.forEach { (key, value) -> put(key, value) } })
+        .put("performance", JSONObject().apply { report.performance.forEach { (key, value) -> put(key, value) } })
         .put("logs", JSONArray(report.logs))
         .put("launchers", JSONArray().apply { report.launchers.forEach { put(LauncherReportJsonMapper.toJson(it)) } })
         .apply {
@@ -61,9 +62,8 @@ object HookReportJsonMapper {
             counters = root.optJSONObject("counters")?.let { counters ->
                 counters.keys().asSequence().associateWith { counters.optInt(it) }
             }.orEmpty(),
-            state = root.optJSONObject("state")?.let { state ->
-                state.keys().asSequence().associateWith { state.optString(it) }
-            }.orEmpty(),
+            state = root.optStringMap("state"),
+            performance = root.optStringMap("performance"),
             logs = root.optStrings("logs"),
             launchers = root.optJSONArray("launchers")?.let { array ->
                 List(array.length()) { array.optJSONObject(it)?.let(LauncherReportJsonMapper::fromJson) }.filterNotNull()
@@ -76,6 +76,11 @@ object HookReportJsonMapper {
     private fun JSONObject.optStrings(name: String): List<String> {
         val array = optJSONArray(name) ?: return emptyList()
         return List(array.length()) { array.optString(it) }
+    }
+
+    private fun JSONObject.optStringMap(name: String): Map<String, String> {
+        val map = optJSONObject(name) ?: return emptyMap()
+        return map.keys().asSequence().associateWith { map.optString(it) }
     }
 
     private fun ClockFrame.toJson(): JSONObject = JSONObject()

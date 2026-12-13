@@ -259,6 +259,7 @@
     <string name="report_section_signals">Signals</string>
     <string name="report_section_counters">Hook counters</string>
     <string name="report_section_state">Clock state</string>
+    <string name="report_section_performance">Performance</string>
     <string name="report_section_errors">Errors</string>
     <string name="report_section_log">Recent log</string>
     <string name="diag_ok">No problems detected</string>

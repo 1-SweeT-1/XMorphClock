@@ -55,6 +55,9 @@ object HookReporter {
     private var stateProvider: (() -> Map<String, String>)? = null
 
     @Volatile
+    private var performanceProvider: (() -> Map<String, String>)? = null
+
+    @Volatile
     private var framework = ""
 
     @Volatile
@@ -123,6 +126,10 @@ object HookReporter {
         stateProvider = provider
     }
 
+    fun performance(provider: () -> Map<String, String>) {
+        performanceProvider = provider
+    }
+
     fun clockFace(name: String) {
         clockFace = name
         mainHandler.post { send() }
@@ -179,6 +186,11 @@ object HookReporter {
         } catch (throwable: Throwable) {
             mapOf("stateError" to describe(throwable))
         }
+        val performance = try {
+            performanceProvider?.invoke().orEmpty()
+        } catch (throwable: Throwable) {
+            mapOf("performanceError" to describe(throwable))
+        }
         val report = HookReport(
             timestamp = System.currentTimeMillis(),
             framework = framework,
@@ -197,6 +209,7 @@ object HookReporter {
             probes = probes.toList(),
             counters = counters.mapValues { it.value.get() },
             state = state,
+            performance = performance,
             logs = logs.toList(),
             launchers = launchers.values.sortedBy { it.packageName }
         )

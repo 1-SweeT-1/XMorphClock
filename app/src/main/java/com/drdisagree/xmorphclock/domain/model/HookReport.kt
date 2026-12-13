@@ -18,6 +18,7 @@ data class HookReport(
     val probes: List<String> = emptyList(),
     val counters: Map<String, Int> = emptyMap(),
     val state: Map<String, String> = emptyMap(),
+    val performance: Map<String, String> = emptyMap(),
     val logs: List<String> = emptyList(),
     val launchers: List<LauncherReport> = emptyList()
 ) {

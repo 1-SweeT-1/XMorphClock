@@ -53,6 +53,7 @@ object StatusReportFormatter {
         })
         lines(context, R.string.report_section_counters, report.counters.toSortedMap().map { "${it.key}: ${it.value}" })
         lines(context, R.string.report_section_state, report.state.map { "${it.key}: ${it.value}" })
+        lines(context, R.string.report_section_performance, report.performance.map { "${it.key}: ${it.value}" })
         lines(context, R.string.report_section_errors, report.errors)
         lines(context, R.string.report_section_log, report.logs)
     }.trimEnd()
