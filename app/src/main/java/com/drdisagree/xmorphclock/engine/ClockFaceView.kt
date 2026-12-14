@@ -1007,7 +1007,7 @@ class ClockFaceView(
     private fun isRtl(text: String): Boolean {
         if (text.isEmpty()) return false
         return runCatching {
-            !java.text.Bidi(text, java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight
+            !java.text.Bidi(text, java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight()
         }.getOrDefault(false)
     }
 
