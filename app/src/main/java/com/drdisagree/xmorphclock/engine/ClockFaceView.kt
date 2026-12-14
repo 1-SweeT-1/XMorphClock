@@ -809,8 +809,9 @@ class ClockFaceView(
                     .coerceIn(0f, 1f)
                 val changing = change < 1f && previous != null
                 if (changing) animating = true
-                paint.letterSpacing = placement.tracking
-                outlinePaint.letterSpacing = placement.tracking
+                val effectiveTracking = if (isRtl(text)) 0f else placement.tracking
+                paint.letterSpacing = effectiveTracking
+                outlinePaint.letterSpacing = effectiveTracking
                 val textColor = badgeTextColor(layer, color, awake)
                 val cap = layer.maxEms
                 val mode = layer.textOverflow
@@ -997,8 +998,16 @@ class ClockFaceView(
 
     private fun sungEdge(text: String, sung: Float, layer: FaceLayer, weight: Float, axes: Axes): Float {
         karaokePaint.typeface = FaceFont.typeface(fontOf(layer), weight.roundToInt(), axes.width, axes.height)
-        karaokePaint.letterSpacing = paint.letterSpacing
+        val rtl = isRtl(text)
+        karaokePaint.letterSpacing = if (rtl) 0f else paint.letterSpacing
         val whole = sung.toInt().coerceIn(0, text.length)
+        if (rtl) {
+            val len = text.length
+            val a = karaokePaint.getRunAdvance(text, 0, len, 0, len, true, whole)
+            if (whole >= len) return a
+            val b = karaokePaint.getRunAdvance(text, 0, len, 0, len, true, whole + 1)
+            return a + (b - a) * (sung - whole)
+        }
         var edge = karaokePaint.measureText(text, 0, whole)
         if (whole < text.length) edge += karaokePaint.measureText(text, whole, whole + 1) * (sung - whole)
         return edge
