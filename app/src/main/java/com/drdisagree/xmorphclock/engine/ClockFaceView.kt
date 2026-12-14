@@ -2516,7 +2516,7 @@ class ClockFaceView(
         val limit = layer.maxEms ?: return text
         if (layer.isTime || layer.isIcon || layer.isShape || layer.textOverflow != FaceOverflow.ELLIPSIS || text.isEmpty()) return text
         fitPaint.typeface = FaceFont.typeface(fontOf(layer), layer.weight, layer.width, layer.height)
-        fitPaint.letterSpacing = layer.tracking
+        fitPaint.letterSpacing = if (isRtl(text)) 0f else layer.tracking
         if (fitPaint.measureText(text) / BASE_SIZE <= limit) return text
         var low = 0
         var high = text.length
@@ -2553,10 +2553,10 @@ class ClockFaceView(
             } else if (layer.maxEms != null && layer.textOverflow == FaceOverflow.WRAP) {
                 val wrapped = wrapText(layer, text, weight, widthAxis, heightAxis, tracking)
                 lines = wrapped.size
-                measurePaint.letterSpacing = tracking
+                measurePaint.letterSpacing = if (isRtl(text)) 0f else tracking
                 floatArrayOf(wrapped.maxOf { measurePaint.measureText(it) } / BASE_SIZE)
             } else {
-                measurePaint.letterSpacing = tracking
+                measurePaint.letterSpacing = if (isRtl(text)) 0f else tracking
                 floatArrayOf(measurePaint.measureText(text) / BASE_SIZE)
             }
             LayerMetrics(capRatio, advances, advances.sum(), drop, lines)
@@ -2568,7 +2568,7 @@ class ClockFaceView(
         val key = "$font|$weight|$widthAxis|$heightAxis|$tracking|$cap|$text"
         wraps[key]?.let { return it }
         wrapPaint.typeface = FaceFont.typeface(font, weight, widthAxis, heightAxis)
-        wrapPaint.letterSpacing = tracking
+        wrapPaint.letterSpacing = if (isRtl(text)) 0f else tracking
         val limit = cap * BASE_SIZE
         val lines = mutableListOf<String>()
         var current = ""
