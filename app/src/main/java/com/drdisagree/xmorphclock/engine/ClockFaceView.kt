@@ -1004,12 +1004,21 @@ class ClockFaceView(
         return edge
     }
 
+    private fun isRtl(text: String): Boolean {
+        if (text.isEmpty()) return false
+        return runCatching {
+            !java.text.Bidi(text, java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight
+        }.getOrDefault(false)
+    }
+
     private fun lyricScroll(layer: FaceLayer, text: String, full: Float, viewport: Float, weight: Float, axes: Axes): Float {
         if (layer.type != FaceLayerType.LYRIC_LINE) return 0f
         val now = SystemClock.elapsedRealtime()
         val line = LyricText.line(layer.type, data, now)?.takeIf { it.text.equals(text, ignoreCase = true) } ?: return 0f
         val edge = sungEdge(text, LyricText.sung(line, LyricText.position(data, now)), layer, weight, axes)
-        return (edge - viewport * LYRIC_LEAD).coerceIn(0f, (full - viewport).coerceAtLeast(0f))
+        val maxScroll = (full - viewport).coerceAtLeast(0f)
+        val raw = edge - viewport * LYRIC_LEAD
+        return if (isRtl(text)) (maxScroll - raw).coerceIn(0f, maxScroll) else raw.coerceIn(0f, maxScroll)
     }
 
     private fun drawLyricFades(canvas: Canvas, viewport: Float, start: Float, end: Float) {
@@ -1045,8 +1054,15 @@ class ClockFaceView(
         val edge = sungEdge(text, sung, layer, weight, axes)
         drawText(canvas, text, 0f, 0f, layer, weight, axes, alpha * UNSUNG_ALPHA, outline, color, size, Paint.Align.LEFT, awake)
         if (edge <= 0f) return
-        canvas.withClip(-CLIP_EXTENT, -CLIP_EXTENT, edge, CLIP_EXTENT) {
-            drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, color, size, Paint.Align.LEFT, awake)
+        if (isRtl(text)) {
+            val full = karaokePaint.measureText(text)
+            canvas.withClip(full - edge, -CLIP_EXTENT, full + CLIP_EXTENT, CLIP_EXTENT) {
+                drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, color, size, Paint.Align.LEFT, awake)
+            }
+        } else {
+            canvas.withClip(-CLIP_EXTENT, -CLIP_EXTENT, edge, CLIP_EXTENT) {
+                drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, color, size, Paint.Align.LEFT, awake)
+            }
         }
     }
 
