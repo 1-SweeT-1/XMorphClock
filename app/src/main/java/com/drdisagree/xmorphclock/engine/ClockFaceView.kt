@@ -77,6 +77,7 @@ import com.drdisagree.xmorphclock.engine.render.OutlineKey
 import com.drdisagree.xmorphclock.engine.render.RingKey
 import com.drdisagree.xmorphclock.engine.render.TextGlassRenderer
 import com.drdisagree.xmorphclock.engine.render.Placement
+import com.drdisagree.xmorphclock.engine.render.TextScripts
 import com.drdisagree.xmorphclock.engine.render.TextTokens
 import com.drdisagree.xmorphclock.engine.render.WordPhrases
 import com.drdisagree.xmorphclock.engine.render.linear
@@ -809,9 +810,9 @@ class ClockFaceView(
                     .coerceIn(0f, 1f)
                 val changing = change < 1f && previous != null
                 if (changing) animating = true
-                val effectiveTracking = if (isRtl(text)) 0f else placement.tracking
-                paint.letterSpacing = effectiveTracking
-                outlinePaint.letterSpacing = effectiveTracking
+                val tracking = TextScripts.tracking(text, placement.tracking)
+                paint.letterSpacing = tracking
+                outlinePaint.letterSpacing = tracking
                 val textColor = badgeTextColor(layer, color, awake)
                 val cap = layer.maxEms
                 val mode = layer.textOverflow
@@ -998,8 +999,8 @@ class ClockFaceView(
 
     private fun sungEdge(text: String, sung: Float, layer: FaceLayer, weight: Float, axes: Axes): Float {
         karaokePaint.typeface = FaceFont.typeface(fontOf(layer), weight.roundToInt(), axes.width, axes.height)
-        val rtl = isRtl(text)
-        karaokePaint.letterSpacing = if (rtl) 0f else paint.letterSpacing
+        val rtl = TextScripts.isRtl(text)
+        karaokePaint.letterSpacing = paint.letterSpacing
         val whole = sung.toInt().coerceIn(0, text.length)
         if (rtl) {
             val len = text.length
@@ -1013,13 +1014,6 @@ class ClockFaceView(
         return edge
     }
 
-    private fun isRtl(text: String): Boolean {
-        if (text.isEmpty()) return false
-        return runCatching {
-            !java.text.Bidi(text, java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight()
-        }.getOrDefault(false)
-    }
-
     private fun lyricScroll(layer: FaceLayer, text: String, full: Float, viewport: Float, weight: Float, axes: Axes): Float {
         if (layer.type != FaceLayerType.LYRIC_LINE) return 0f
         val now = SystemClock.elapsedRealtime()
@@ -1027,7 +1021,7 @@ class ClockFaceView(
         val edge = sungEdge(text, LyricText.sung(line, LyricText.position(data, now)), layer, weight, axes)
         val maxScroll = (full - viewport).coerceAtLeast(0f)
         val raw = edge - viewport * LYRIC_LEAD
-        return if (isRtl(text)) (maxScroll - raw).coerceIn(0f, maxScroll) else raw.coerceIn(0f, maxScroll)
+        return if (TextScripts.isRtl(text)) (maxScroll - raw).coerceIn(0f, maxScroll) else raw.coerceIn(0f, maxScroll)
     }
 
     private fun drawLyricFades(canvas: Canvas, viewport: Float, start: Float, end: Float) {
@@ -1063,7 +1057,7 @@ class ClockFaceView(
         val edge = sungEdge(text, sung, layer, weight, axes)
         drawText(canvas, text, 0f, 0f, layer, weight, axes, alpha * UNSUNG_ALPHA, outline, color, size, Paint.Align.LEFT, awake)
         if (edge <= 0f) return
-        if (isRtl(text)) {
+        if (TextScripts.isRtl(text)) {
             val full = karaokePaint.measureText(text)
             canvas.withClip(full - edge, -CLIP_EXTENT, full + CLIP_EXTENT, CLIP_EXTENT) {
                 drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, color, size, Paint.Align.LEFT, awake)
@@ -2516,7 +2510,7 @@ class ClockFaceView(
         val limit = layer.maxEms ?: return text
         if (layer.isTime || layer.isIcon || layer.isShape || layer.textOverflow != FaceOverflow.ELLIPSIS || text.isEmpty()) return text
         fitPaint.typeface = FaceFont.typeface(fontOf(layer), layer.weight, layer.width, layer.height)
-        fitPaint.letterSpacing = if (isRtl(text)) 0f else layer.tracking
+        fitPaint.letterSpacing = TextScripts.tracking(text, layer.tracking)
         if (fitPaint.measureText(text) / BASE_SIZE <= limit) return text
         var low = 0
         var high = text.length
@@ -2553,10 +2547,10 @@ class ClockFaceView(
             } else if (layer.maxEms != null && layer.textOverflow == FaceOverflow.WRAP) {
                 val wrapped = wrapText(layer, text, weight, widthAxis, heightAxis, tracking)
                 lines = wrapped.size
-                measurePaint.letterSpacing = if (isRtl(text)) 0f else tracking
+                measurePaint.letterSpacing = TextScripts.tracking(text, tracking)
                 floatArrayOf(wrapped.maxOf { measurePaint.measureText(it) } / BASE_SIZE)
             } else {
-                measurePaint.letterSpacing = if (isRtl(text)) 0f else tracking
+                measurePaint.letterSpacing = TextScripts.tracking(text, tracking)
                 floatArrayOf(measurePaint.measureText(text) / BASE_SIZE)
             }
             LayerMetrics(capRatio, advances, advances.sum(), drop, lines)
@@ -2568,7 +2562,7 @@ class ClockFaceView(
         val key = "$font|$weight|$widthAxis|$heightAxis|$tracking|$cap|$text"
         wraps[key]?.let { return it }
         wrapPaint.typeface = FaceFont.typeface(font, weight, widthAxis, heightAxis)
-        wrapPaint.letterSpacing = if (isRtl(text)) 0f else tracking
+        wrapPaint.letterSpacing = TextScripts.tracking(text, tracking)
         val limit = cap * BASE_SIZE
         val lines = mutableListOf<String>()
         var current = ""
